@@ -22,7 +22,7 @@ okhttp = "5.5.1"
 work = "2.12.0"
 kotlinxSerialization = "1.13.0"
 kotlinxCoroutines = "1.11.0"
-newpipeExtractor = "v0.26.5"
+newpipeExtractor = "v0.27.1"
 
 [libraries]
 androidx-palette = { group = "androidx.palette", name = "palette-ktx", version.ref = "palette" }
