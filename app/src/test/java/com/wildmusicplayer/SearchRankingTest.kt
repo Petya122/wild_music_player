@@ -69,4 +69,12 @@ class SearchRankingTest {
         val concert = track("Promise Live in Tokyo 2015 Full Concert", "Artist", duration = 5400)
         assertEquals(song, best("promise", song, concert))
     }
+
+    @Test
+    fun artistPlusTitleQueryFindsTheRealSong() {
+        // Seen on YouTube: the meme repeats the query in its title, the song splits it across artist and title
+        val song = track("Sandstorm", "Darude", duration = 447)
+        val meme = track("Darude sandstorm (dab on the boomer its really fun)", "Boucher on Boujee", duration = 42)
+        assertEquals(song, best("darude sandstorm", song, meme))
+    }
 }

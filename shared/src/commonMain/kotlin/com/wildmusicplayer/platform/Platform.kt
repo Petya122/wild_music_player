@@ -22,7 +22,12 @@ interface PlayerController {
     val repeatMode: StateFlow<Int>
 
     fun playSong(song: Song, playlist: List<Song>)
-    fun playQueue(songs: List<Song>, startIndex: Int)
+    /**
+     * Replaces the queue. [listStart] is for the Play / Shuffle buttons: the list plays exactly as
+     * given (already shuffled for Shuffle), so the shuffle switch turns off, like in the car and widget.
+     * Tapping one song keeps the shuffle switch as it is.
+     */
+    fun playQueue(songs: List<Song>, startIndex: Int, listStart: Boolean = false)
     fun togglePlayPause()
     fun skipToNext()
     fun skipToPrevious()

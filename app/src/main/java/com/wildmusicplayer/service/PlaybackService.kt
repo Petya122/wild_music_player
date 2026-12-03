@@ -553,8 +553,8 @@ class PlaybackService : MediaLibraryService() {
                 result.setException(UnsupportedOperationException("No songs"))
                 return@launch
             }
-            // Shuffled like the app's own Shuffle buttons; "in order" really plays in order
-            if (!shuffle) exoPlayer.shuffleModeEnabled = false
+            // Shuffled once like the app's own Shuffle buttons, so the shuffle switch turns off either way
+            exoPlayer.shuffleModeEnabled = false
             result.set(
                 MediaSession.MediaItemsWithStartPosition((if (shuffle) songs.shuffled() else songs).map { it.toMediaItem() }, 0, 0L)
             )

@@ -36,7 +36,11 @@ fun searchScore(track: YouTubeTrack, query: String): Double {
         val coverage = matched.toDouble() / queryTokens.size
         score += coverage * 1000
         if (matched == queryTokens.size) score += 300
-        if (containsPhrase(titleNorm, queryNorm)) score += 200
+        // The query in one piece: in the title, or as "artist title" / "title artist" ("darude sandstorm")
+        val phraseHit = containsPhrase(titleNorm, queryNorm) ||
+            (uploaderNorm.isNotEmpty() &&
+                (containsPhrase("$uploaderNorm $titleNorm", queryNorm) || containsPhrase("$titleNorm $uploaderNorm", queryNorm)))
+        if (phraseHit) score += 200
 
         // Prefer "Promise" over "Promise (Live in Tokyo 2015 Full Concert)"
         val extraTitleWords = titleTokens.count { it !in queryTokens }

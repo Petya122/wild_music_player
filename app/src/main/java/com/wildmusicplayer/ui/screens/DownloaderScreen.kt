@@ -49,6 +49,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -107,6 +108,7 @@ import com.wildmusicplayer.service.MusicControllerManager
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import kotlinx.coroutines.delay
+import com.wildmusicplayer.model.Song
 import kotlinx.coroutines.launch
 
 enum class DownloaderSortOrder(val label: String, val emoji: String) {
@@ -161,7 +163,6 @@ fun DownloaderScreen(
     LaunchedEffect(selectedTrackForAction) {
         if (selectedTrackForAction != null) focusManager.clearFocus()
     }
-    var isPreparingStream by remember { mutableStateOf(false) }
 
     // Sorted results based on activeSortOrder
     val sortedResults = remember(searchResults, activeSortOrder, searchQuery) {
@@ -693,33 +694,26 @@ fun DownloaderScreen(
             downloadManager = downloadManager,
             isDownloaded = isDownloaded,
             isDownloading = progress != null,
-            isPreparingStream = isPreparingStream,
-            onDismiss = {
-                if (!isPreparingStream) {
-                    selectedTrackForAction = null
-                }
-            },
-            onPlayOnline = {
+            onDismiss = { selectedTrackForAction = null },
+            onPlayOnline = { how ->
                 if (isOfflineOnlyMode) {
                     Toast.makeText(context, "Offline Only Mode is active. Switch to Online Mode to stream.", Toast.LENGTH_SHORT).show()
                 } else {
-                    isPreparingStream = true
-                    scope.launch {
-                        val streamUrl = downloadManager.getStreamUrl(track)
-                        isPreparingStream = false
-                        if (!streamUrl.isNullOrBlank()) {
-                            controllerManager.playOnlineStream(
-                                title = track.title,
-                                artist = track.uploaderName,
-                                streamUrl = streamUrl,
-                                artworkUrl = track.thumbnailUrl
-                            )
-                            selectedTrackForAction = null
-                            Toast.makeText(context, "Streaming: ${track.title}", Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(context, "Unable to extract audio stream for preview", Toast.LENGTH_LONG).show()
+                    // A normal online song, like in playlists: the stream address is looked up when it
+                    // plays (and again after a restart), so a saved queue never holds an expired one
+                    val song = Song.fromOnline(track.title, track.uploaderName, track.webUrl, track.durationSeconds, track.thumbnailUrl)
+                    when (how) {
+                        OnlinePlay.NOW -> controllerManager.playQueue(listOf(song), 0)
+                        OnlinePlay.NEXT -> {
+                            controllerManager.playNext(song)
+                            Toast.makeText(context, "Plays next", Toast.LENGTH_SHORT).show()
+                        }
+                        OnlinePlay.LAST -> {
+                            controllerManager.addToQueue(song)
+                            Toast.makeText(context, "Added to queue", Toast.LENGTH_SHORT).show()
                         }
                     }
+                    selectedTrackForAction = null
                 }
             },
             onDownload = {
@@ -821,15 +815,16 @@ fun DownloaderScreen(
     }
 }
 
+private enum class OnlinePlay { NOW, NEXT, LAST }
+
 @Composable
 private fun TrackActionDialog(
     track: YouTubeTrack,
     downloadManager: YouTubeDownloadManager,
     isDownloaded: Boolean,
     isDownloading: Boolean,
-    isPreparingStream: Boolean,
     onDismiss: () -> Unit,
-    onPlayOnline: () -> Unit,
+    onPlayOnline: (OnlinePlay) -> Unit,
     onDownload: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onShare: () -> Unit,
@@ -998,29 +993,39 @@ private fun TrackActionDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Action: Play / Preview Online
+                // Action: Play Online (now, next or at the end of the queue)
                 Button(
-                    onClick = onPlayOnline,
+                    onClick = { onPlayOnline(OnlinePlay.NOW) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    enabled = !isPreparingStream
+                    shape = RoundedCornerShape(12.dp)
                 ) {
-                    if (isPreparingStream) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Extracting Stream...")
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Play / Preview Online")
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Play Online")
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = { onPlayOnline(OnlinePlay.NEXT) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Text("Play Next", maxLines = 1)
+                    }
+                    FilledTonalButton(
+                        onClick = { onPlayOnline(OnlinePlay.LAST) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Text("Add to Queue", maxLines = 1)
                     }
                 }
 
