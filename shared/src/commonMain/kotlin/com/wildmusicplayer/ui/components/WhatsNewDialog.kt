@@ -38,6 +38,14 @@ private class ReleaseNotes(val version: String, val entries: List<ChangelogEntry
 // Newest first. Add the next release at the top; older notes stay below as history.
 private val releaseHistory = listOf(
     ReleaseNotes(
+        "0.9.82", listOf(
+            ChangelogEntry("⏮️", "Previous Works Everywhere the Same", "⏮ in the app now restarts the song first, like the notification, widget and car. Press it again within 3 seconds to go to the previous song."),
+            ChangelogEntry("🔀", "Play All Plays in Order", "Play All plays the list in its order even if shuffle was left on. Shuffle mixes the list once; either way the shuffle switch turns off. Tapping one song keeps your shuffle setting."),
+            ChangelogEntry("▶️", "Play Online, Next or Later", "Play Online in the Downloader starts at once and still works after a restart or the next day. New: Play Next and Add to Queue."),
+            ChangelogEntry("🔍", "Better Search Results", "Searching for artist and title (like \"darude sandstorm\") puts the real song first, not videos that just repeat the words.")
+        )
+    ),
+    ReleaseNotes(
         "0.9.81", listOf(
             ChangelogEntry("📋", "Import YouTube Playlists", "Paste a public or unlisted YouTube or YouTube Music playlist link in the Downloader and tap Import: it becomes a playlist of streamed songs. It keeps up with YouTube: ⟳ in the playlist adds the songs added there since (also by itself when you open it after 12 hours). Songs you removed stay removed, and your order stays."),
             ChangelogEntry("⬇️", "Keep Playlists Downloaded", "Turn on Keep downloaded in a playlist with online songs: what's missing downloads right away, and new songs download by themselves in the background on Wi-Fi, even with the app closed. Good for the car without mobile data."),

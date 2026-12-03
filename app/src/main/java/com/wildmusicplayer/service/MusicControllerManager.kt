@@ -1,6 +1,5 @@
 package com.wildmusicplayer.service
 
-import com.wildmusicplayer.data.upscaleGoogleThumbnail
 import com.wildmusicplayer.platform.PlayerController
 import com.wildmusicplayer.platform.QueueItem
 import androidx.media3.common.C
@@ -256,7 +255,7 @@ class MusicControllerManager(private val context: Context) : PlayerController {
      * Replaces the queue with [songs] and starts at [startIndex]. The queue may mix local files
      * and online songs ([Song.fromOnline]); online stream URLs are resolved by PlaybackService.
      */
-    override fun playQueue(songs: List<Song>, startIndex: Int) {
+    override fun playQueue(songs: List<Song>, startIndex: Int, listStart: Boolean) {
         if (songs.isEmpty()) return
         remember(songs)
         currentPlaylist = songs
@@ -264,24 +263,11 @@ class MusicControllerManager(private val context: Context) : PlayerController {
         val index = startIndex.coerceIn(0, songs.lastIndex)
 
         withController { controller ->
+            if (listStart) controller.shuffleModeEnabled = false
             controller.setMediaItems(mediaItems, index, 0L)
             controller.prepare()
             controller.play()
         }
-    }
-
-    fun playOnlineStream(title: String, artist: String, streamUrl: String, artworkUrl: String? = null) {
-        val virtualSong = Song(
-            id = Song.ONLINE_SONG_ID,
-            title = title,
-            artist = artist,
-            album = "YouTube Stream",
-            duration = 0L,
-            contentUri = streamUrl,
-            albumArtUri = artworkUrl?.let(::upscaleGoogleThumbnail)
-        )
-        _currentSong.value = virtualSong
-        playQueue(listOf(virtualSong), 0)
     }
 
     override fun togglePlayPause() {
@@ -297,8 +283,9 @@ class MusicControllerManager(private val context: Context) : PlayerController {
         mediaController?.seekToNextMediaItem()
     }
 
+    // Like the notification, widget and car: restarts the song after the first few seconds
     override fun skipToPrevious() {
-        mediaController?.seekToPreviousMediaItem()
+        mediaController?.seekToPrevious()
     }
 
     override fun seekTo(positionMs: Long) {

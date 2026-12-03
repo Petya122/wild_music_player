@@ -96,16 +96,13 @@ class LibraryViewModel(
         player.playSong(song, playlist)
     }
 
-    fun shuffleAll() {
-        val shuffled = _songs.value.shuffled()
-        if (shuffled.isEmpty()) return
-        player.playSong(shuffled.first(), shuffled)
-    }
+    fun shuffleAll() = playPlaylist(_songs.value, shuffle = true)
 
+    /** The Play / Shuffle buttons: plays [list] in order, or shuffled once; the shuffle switch turns off either way. */
     fun playPlaylist(list: List<Song>, shuffle: Boolean) {
         if (list.isEmpty()) return
         val target = if (shuffle) list.shuffled() else list
-        player.playQueue(target, 0)
+        player.playQueue(target, 0, listStart = true)
     }
 
     /** Toggles a favorite; returns false for online streams, which can only be liked once downloaded. */
