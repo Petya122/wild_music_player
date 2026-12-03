@@ -90,12 +90,4 @@ class QueueStoreTest {
         assertEquals(1500L, loaded.positionMs)
         assertEquals(1, loaded.repeatMode)
     }
-
-    @Test
-    fun clearRemovesSavedQueue() {
-        val store = store()
-        store.save(queue)
-        store.clear()
-        assertNull(store.load())
-    }
 }

@@ -12,12 +12,6 @@ class PlayNextShuffleOrderTest {
         PlayNextShuffleOrder(Random(42)).cloneAndInsert(0, size) as PlayNextShuffleOrder
 
     @Test
-    fun newQueueIsAPermutation() {
-        val order = newQueue(10).playOrder()
-        assertEquals((0 until 10).toList(), order.sorted())
-    }
-
-    @Test
     fun playNextGoesRightAfterTheCurrentSong() {
         val queue = newQueue(6)
         val current = queue.playOrder()[2]

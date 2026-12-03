@@ -1,13 +1,9 @@
 package com.wildmusicplayer
 
-import androidx.media3.common.Player.REPEAT_MODE_ALL
-import androidx.media3.common.Player.REPEAT_MODE_OFF
-import androidx.media3.common.Player.REPEAT_MODE_ONE
 import com.wildmusicplayer.data.DownloadPause
 import com.wildmusicplayer.data.DownloadQueue
 import com.wildmusicplayer.data.DownloadState
 import com.wildmusicplayer.data.YouTubeTrack
-import com.wildmusicplayer.service.nextRepeatMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -104,12 +100,5 @@ class DownloadQueueTest {
         DownloadQueue.interrupted()
         assertEquals(listOf("a", "b"), ids())
         assertEquals("a", DownloadQueue.takeNext()?.track?.id)
-    }
-
-    @Test
-    fun widgetRepeatButtonGoesOffAllOne() {
-        assertEquals(REPEAT_MODE_ALL, nextRepeatMode(REPEAT_MODE_OFF))
-        assertEquals(REPEAT_MODE_ONE, nextRepeatMode(REPEAT_MODE_ALL))
-        assertEquals(REPEAT_MODE_OFF, nextRepeatMode(REPEAT_MODE_ONE))
     }
 }

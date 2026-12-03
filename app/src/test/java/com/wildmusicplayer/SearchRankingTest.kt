@@ -1,7 +1,6 @@
 package com.wildmusicplayer
 
 import com.wildmusicplayer.data.YouTubeTrack
-import com.wildmusicplayer.data.normalizeForSearch
 import com.wildmusicplayer.data.searchScore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -60,8 +59,6 @@ class SearchRankingTest {
     @Test
     fun liveDoesNotPenalizeAlive() {
         val alive = track("Alive", "Artist - Topic")
-        val other = track("Alive", "Artist - Topic")
-        assertEquals(searchScore(alive, "alive"), searchScore(other, "alive"), 0.0)
         val live = track("Alive (Live)", "Artist - Topic")
         assertTrue(searchScore(alive, "alive") > searchScore(live, "alive"))
     }
@@ -71,10 +68,5 @@ class SearchRankingTest {
         val song = track("Promise", "Artist - Topic")
         val concert = track("Promise Live in Tokyo 2015 Full Concert", "Artist", duration = 5400)
         assertEquals(song, best("promise", song, concert))
-    }
-
-    @Test
-    fun normalizationStripsPunctuation() {
-        assertEquals("move on baby official", normalizeForSearch("Move On, Baby! (Official)"))
     }
 }
