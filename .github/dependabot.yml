@@ -19,3 +19,7 @@ updates:
     groups:
       libraries:
         patterns: ["*"]
+    ignore:
+      # Jetpack Compose must match Compose Multiplatform (composeMultiplatform in libs.versions.toml);
+      # a newer Compose alone can need a newer compileSdk and breaks the build. Update both by hand.
+      - dependency-name: "androidx.compose:compose-bom"
