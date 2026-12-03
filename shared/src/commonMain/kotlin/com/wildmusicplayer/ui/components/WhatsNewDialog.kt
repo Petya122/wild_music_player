@@ -38,6 +38,14 @@ private class ReleaseNotes(val version: String, val entries: List<ChangelogEntry
 // Newest first. Add the next release at the top; older notes stay below as history.
 private val releaseHistory = listOf(
     ReleaseNotes(
+        "0.9.81", listOf(
+            ChangelogEntry("📋", "Import YouTube Playlists", "Paste a public or unlisted YouTube or YouTube Music playlist link in the Downloader and tap Import: it becomes a playlist of streamed songs. It keeps up with YouTube: ⟳ in the playlist adds the songs added there since (also by itself when you open it after 12 hours). Songs you removed stay removed, and your order stays."),
+            ChangelogEntry("⬇️", "Keep Playlists Downloaded", "Turn on Keep downloaded in a playlist with online songs: what's missing downloads right away, and new songs download by themselves in the background on Wi-Fi, even with the app closed. Good for the car without mobile data."),
+            ChangelogEntry("🛡️", "Safer Updates", "An update whose signature can't be checked is no longer installed."),
+            ChangelogEntry("📱", "Fits Shorter Screens", "On shorter screens the cover shrinks so the player controls keep their full size, and the current lyrics line stays in the middle.")
+        )
+    ),
+    ReleaseNotes(
         "0.9.8", listOf(
             ChangelogEntry("🎨", "New Look", "A new Wave W logo: on the app icon (it follows your themed icons too), the start screen and the notification."),
             ChangelogEntry("🖼️", "Sharp Covers for Streamed Songs", "Songs you stream from YouTube now show their cover in full quality instead of a blurry small one."),
