@@ -38,6 +38,15 @@ private class ReleaseNotes(val version: String, val entries: List<ChangelogEntry
 // Newest first. Add the next release at the top; older notes stay below as history.
 private val releaseHistory = listOf(
     ReleaseNotes(
+        "0.9.83", listOf(
+            ChangelogEntry("↩️", "More Undo", "Clearing or removing songs in Recently Played, and un-hearting a song in Favorites, can now be undone too."),
+            ChangelogEntry("📌", "Stays Where You Left It", "An open playlist or album stays open while you visit other tabs, and the Songs sort order is kept after a restart."),
+            ChangelogEntry("⚡", "Faster Big Playlists", "Large imported playlists no longer slow down while songs download."),
+            ChangelogEntry("🗑️", "Deleted Songs Leave the Queue", "Deleting a song from your phone also takes it out of the queue."),
+            ChangelogEntry("📵", "No Endless Skipping", "When nothing in the queue can play (for example online songs without internet), the player stops and tells you instead of skipping around forever.")
+        )
+    ),
+    ReleaseNotes(
         "0.9.82", listOf(
             ChangelogEntry("⏮️", "Previous Works Everywhere the Same", "⏮ in the app now restarts the song first, like the notification, widget and car. Press it again within 3 seconds to go to the previous song."),
             ChangelogEntry("🔀", "Play All Plays in Order", "Play All plays the list in its order even if shuffle was left on. Shuffle mixes the list once; either way the shuffle switch turns off. Tapping one song keeps your shuffle setting."),

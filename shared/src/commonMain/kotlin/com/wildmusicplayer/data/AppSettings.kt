@@ -30,6 +30,15 @@ class AppSettings(private val prefs: KeyValueStore) {
     /** Hide voice and call recordings. */
     val filterRecordings: StateFlow<Boolean> = _filterRecordings.asStateFlow()
 
+    private val _songSortOrder = MutableStateFlow(prefs.getString(KEY_SONG_SORT_ORDER) ?: "DEFAULT")
+    /** Name of the Songs tab's sort order (SongSortOrder), kept across restarts. */
+    val songSortOrder: StateFlow<String> = _songSortOrder.asStateFlow()
+
+    fun setSongSortOrder(name: String) {
+        _songSortOrder.value = name
+        prefs.putString(KEY_SONG_SORT_ORDER, name)
+    }
+
     fun setThemeMode(name: String) {
         _themeMode.value = name
         prefs.putString(KEY_THEME_MODE, name)
@@ -73,5 +82,6 @@ class AppSettings(private val prefs: KeyValueStore) {
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         private const val KEY_FILTER_SHORT_AUDIO = "key_filter_short_audio"
         private const val KEY_FILTER_RECORDINGS = "key_filter_recordings"
+        private const val KEY_SONG_SORT_ORDER = "song_sort_order"
     }
 }

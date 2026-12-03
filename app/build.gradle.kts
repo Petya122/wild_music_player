@@ -27,8 +27,8 @@ android {
         applicationId = "com.wildmusicplayer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 56
-        versionName = "0.9.82"
+        versionCode = 57
+        versionName = "0.9.83"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

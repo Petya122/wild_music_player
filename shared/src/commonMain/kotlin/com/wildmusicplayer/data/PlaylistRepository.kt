@@ -157,6 +157,14 @@ class PlaylistRepository(private val prefs: KeyValueStore) {
         }
     }
 
+    /** Undo for [removeRecentlyPlayed] / [clearRecentlyPlayed]: songs played since then stay in front. */
+    fun restoreRecentlyPlayed(ids: List<Long>) {
+        val current = _recentlyPlayedIds.value
+        val restored = (current + ids.filter { it !in current }).take(20)
+        _recentlyPlayedIds.value = restored
+        prefs.putString(KEY_RECENTLY_PLAYED, storageJson.encodeToString(idListSerializer, restored))
+    }
+
     fun clearRecentlyPlayed() {
         _recentlyPlayedIds.value = emptyList()
         prefs.remove(KEY_RECENTLY_PLAYED)

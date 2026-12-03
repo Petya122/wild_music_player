@@ -112,9 +112,9 @@ class LibraryViewModel(
         return true
     }
 
-    /** A song was deleted from the device: skip it if playing and forget it everywhere. */
+    /** A song was deleted from the device: take it out of the queue and forget it everywhere. */
     fun onSongDeleted(song: Song) {
-        if (player.currentSong.value?.id == song.id) player.skipToNext()
+        player.removeFromQueue(song)
         playlists.removeSongEverywhere(song.id)
         downloadIndex.forgetMediaStoreId(song.id)
         _songs.value = _songs.value.filter { it.id != song.id }

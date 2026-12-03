@@ -58,6 +58,9 @@ interface PlayerController {
     /** Undo for [removeQueueItem]: puts a removed item back where it was. */
     fun restoreQueueItem(item: QueueItem) {}
 
+    /** Takes every copy of [song] out of the queue (it was deleted); the next song plays if it was playing. */
+    fun removeFromQueue(song: Song)
+
     /** Jumps to the song at [position] in [queue] and plays it. */
     fun skipToQueueItem(position: Int)
 

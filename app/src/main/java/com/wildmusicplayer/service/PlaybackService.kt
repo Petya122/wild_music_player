@@ -126,6 +126,9 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Songs that failed one after another without anything playing in between. */
+    private var failedInARow = 0
+
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             saveQueue()
@@ -169,6 +172,7 @@ class PlaybackService : MediaLibraryService() {
             mainHandler.removeCallbacks(periodicSave)
             mainHandler.removeCallbacks(widgetProgress)
             if (isPlaying) {
+                failedInARow = 0
                 mainHandler.postDelayed(periodicSave, SAVE_INTERVAL_MS)
                 if (PlayerWidget.hasWidgets(this@PlaybackService)) mainHandler.postDelayed(widgetProgress, WIDGET_PROGRESS_MS)
             }
@@ -182,9 +186,18 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
-        // A deleted file or an online track that can't be extracted shouldn't stop the whole queue
+        // A deleted file or an online track that can't be extracted shouldn't stop the whole queue.
+        // But when nothing plays (no internet for a queue of online songs), repeat-all would skip
+        // around the queue forever: stop once every song, or a long run of them, has failed.
         override fun onPlayerError(error: PlaybackException) {
             val player = mediaSession?.player ?: return
+            failedInARow++
+            if (failedInARow >= minOf(player.mediaItemCount, MAX_FAILED_IN_A_ROW)) {
+                failedInARow = 0
+                player.pause()
+                Toast.makeText(this@PlaybackService, "These songs can't be played right now", Toast.LENGTH_LONG).show()
+                return
+            }
             if (player.playWhenReady && player.hasNextMediaItem()) {
                 player.seekToNextMediaItem()
                 player.prepare()
@@ -879,6 +892,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        // A queue of deleted YouTube videos rarely has more than this in a row; offline it stops quickly
+        private const val MAX_FAILED_IN_A_ROW = 15
         /** For [startFromOutside]: play the last queue again (or shuffle everything when there's none). */
         const val START_RESUME = "resume"
         private const val NOTHING_TO_PLAY_CHANNEL = "player_start"

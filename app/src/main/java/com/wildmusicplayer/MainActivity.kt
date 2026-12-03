@@ -133,6 +133,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -165,6 +166,8 @@ import com.wildmusicplayer.ui.screens.DownloaderScreen
 import com.wildmusicplayer.ui.screens.HomeScreen
 import com.wildmusicplayer.ui.screens.NavigationTab
 import com.wildmusicplayer.ui.screens.PlaylistsScreen
+import com.wildmusicplayer.ui.screens.PlaylistSelection
+import com.wildmusicplayer.ui.screens.SongSortOrder
 import com.wildmusicplayer.ui.screens.SearchScreen
 import com.wildmusicplayer.ui.screens.SettingsScreen
 import com.wildmusicplayer.ui.screens.SongsScreen
@@ -506,6 +509,11 @@ fun MusicPlayerApp(
         isPlayerExpanded = true
     }
 
+    val showUndo = LocalShowUndo.current
+    val tabStates = rememberSaveableStateHolder()
+    // The open playlist stays open while you visit other tabs
+    val playlistSelection = remember { mutableStateOf<PlaylistSelection>(PlaylistSelection.None) }
+    val songSortOrder by settings.songSortOrder.collectAsState()
     val toggleFavorite: (Long) -> Unit = { songId ->
         if (!library.toggleFavorite(songId)) {
             Toast.makeText(context, "Download this track to add it to Favorites", Toast.LENGTH_SHORT).show()
@@ -833,6 +841,8 @@ fun MusicPlayerApp(
                             }
                         )
                     } else {
+                        // Each tab keeps its own state (open album, scroll position) while another tab is shown
+                        tabStates.SaveableStateProvider(currentTab.name) {
                         when (currentTab) {
                         NavigationTab.HOME -> {
                             HomeScreen(
@@ -846,10 +856,14 @@ fun MusicPlayerApp(
                                 onNavigateToSongs = { currentTab = NavigationTab.SONGS },
                                 onNavigateToPlaylists = { currentTab = NavigationTab.PLAYLISTS },
                                 onRemoveRecentSong = { songId ->
+                                    val before = playlistRepository.recentlyPlayedIds.value
                                     playlistRepository.removeRecentlyPlayed(songId)
+                                    showUndo("Removed from Recently Played") { playlistRepository.restoreRecentlyPlayed(before) }
                                 },
                                 onClearRecentSongs = {
+                                    val before = playlistRepository.recentlyPlayedIds.value
                                     playlistRepository.clearRecentlyPlayed()
+                                    showUndo("Recently Played cleared") { playlistRepository.restoreRecentlyPlayed(before) }
                                 },
                                 playCounts = playCounts,
                                 onPlayList = playPlaylist
@@ -867,7 +881,9 @@ fun MusicPlayerApp(
                                 onDeleteSong = requestDeleteSong,
                                 onAddToPlaylist = { songForPlaylistPicker = it },
                                 onPlayInList = playSong,
-                                onPlayGroup = playPlaylist
+                                onPlayGroup = playPlaylist,
+                                sortOrder = SongSortOrder.entries.firstOrNull { it.name == songSortOrder } ?: SongSortOrder.DEFAULT,
+                                onSortOrderChange = { settings.setSongSortOrder(it.name) }
                             )
                         }
                         NavigationTab.SEARCH -> {
@@ -899,6 +915,7 @@ fun MusicPlayerApp(
                                     AppShortcuts.onPlaylistChanged(context, id, renamed = null)
                                 },
                                 downloadIndex = library.downloadIndex,
+                                selection = playlistSelection,
                                 isOfflineOnlyMode = isOfflineOnlyMode,
                                 showOnlineFilters = BuildConfig.YOUTUBE,
                                 downloader = if (BuildConfig.YOUTUBE) trackDownloader else null,
@@ -945,6 +962,7 @@ fun MusicPlayerApp(
                                 librarySongIds = remember(songs) { songs.mapTo(HashSet()) { it.id } }
                             )
                         }
+                    }
                     }
                 }
             }

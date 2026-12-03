@@ -75,10 +75,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -105,7 +107,9 @@ import com.wildmusicplayer.data.PLAYLIST_AUTO_UPDATE_MS
 import com.wildmusicplayer.data.updatedAgoText
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.filled.Sync
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import com.wildmusicplayer.data.foldersOf
 import com.wildmusicplayer.data.isDownloadedCopyOf
@@ -166,7 +170,9 @@ fun PlaylistsScreen(
     // GitHub version: "Update from YouTube" for an imported playlist (how many songs it added, or why it failed)
     onUpdateFromYouTube: (suspend (Playlist) -> Result<Int>)? = null,
     // GitHub version: the "Keep downloaded" switch of a playlist with online songs
-    onKeepDownloadedChange: ((Playlist, Boolean) -> Unit)? = null
+    onKeepDownloadedChange: ((Playlist, Boolean) -> Unit)? = null,
+    // The open playlist; held by the caller so it's still open after visiting another tab
+    selection: MutableState<PlaylistSelection> = remember { mutableStateOf(PlaylistSelection.None) }
 ) {
     val mostPlayedSongs = remember(allSongs, playCounts) {
         allSongs.filter { (playCounts[it.id] ?: 0) > 0 }
@@ -177,7 +183,7 @@ fun PlaylistsScreen(
     val recentlyAddedSongs = remember(allSongs) {
         allSongs.sortedByDescending { it.id }.take(AUTO_PLAYLIST_SIZE)
     }
-    var selectedPlaylist by remember { mutableStateOf<PlaylistSelection>(PlaylistSelection.None) }
+    var selectedPlaylist by selection
     var showCreateDialog by remember { mutableStateOf(false) }
     var createMode by remember { mutableIntStateOf(0) } // 0 = From Folder, 1 = Custom Name
     var newPlaylistName by remember { mutableStateOf("") }
@@ -484,7 +490,11 @@ fun PlaylistsScreen(
                 onSongClick = { song -> onSongClick(song, favoriteSongs) },
                 onPlayAll = { onPlayPlaylist(favoriteSongs, false) },
                 onShuffleAll = { onPlayPlaylist(favoriteSongs, true) },
-                onToggleFavorite = onToggleFavorite,
+                // Un-hearting here makes the song vanish from the list, so it gets an Undo
+                onToggleFavorite = { songId ->
+                    onToggleFavorite(songId)
+                    showUndo("Removed from Favorites") { onToggleFavorite(songId) }
+                },
                 onDeleteSong = onDeleteSong,
                 onAddToPlaylist = onAddToPlaylist
             )
@@ -548,8 +558,9 @@ fun PlaylistsScreen(
         is PlaylistSelection.Custom -> {
             // Detailed Custom Playlist View
             val playlist = customPlaylists.find { it.id == selection.playlist.id } ?: selection.playlist
-            val playlistSongs = remember(allSongs, playlist.songIds) {
-                playlist.songIds.mapNotNull { id -> allSongs.find { it.id == id } }
+            val songsById = remember(allSongs) { allSongs.associateBy { it.id } }
+            val playlistSongs = remember(songsById, playlist.songIds) {
+                playlist.songIds.mapNotNull { songsById[it] }
             }
 
             // One queue for the whole playlist: local songs, then online tracks (the downloaded copy
@@ -558,7 +569,7 @@ fun PlaylistsScreen(
                 playlist.playQueue(allSongs, { downloadIndex.downloadedIdFor(it) }, isOfflineOnlyMode)
             }
             // Online tracks already downloaded count as local
-            val downloadedOnline = playlist.onlineTracks.count { downloadedCopyOf(it, allSongs, downloadIndex) != null }
+            val downloadedOnline = playlist.onlineTracks.count { downloadedCopyOf(it, songsById, downloadIndex) != null }
             val localCount = playlistSongs.size + downloadedOnline
             val onlineCount = playlist.onlineTracks.size - downloadedOnline
             val totalCount = localCount + onlineCount
@@ -983,6 +994,17 @@ private fun PlaylistDetailView(
     var isDragging by remember { mutableStateOf(false) }
     var songOrder by remember { mutableStateOf(songs) }
     var trackOrder by remember { mutableStateOf(onlineTracks) }
+
+    // Built once per library / playlist change, not on every redraw (download progress redraws a lot):
+    // big imported playlists would otherwise compare every track with every song on the phone
+    val songsById = remember(allSongs) { allSongs.associateBy { it.id } }
+    val tracksWithSimilarLocal by produceState(emptySet<String>(), allSongs, onlineTracks) {
+        value = withContext(Dispatchers.Default) {
+            onlineTracks.filter { track ->
+                allSongs.any { local -> isDownloadedCopyOf(local.title, local.artist, track.title, track.artist) }
+            }.mapTo(HashSet()) { it.id }
+        }
+    }
     LaunchedEffect(songs, onlineTracks) {
         if (!isDragging) {
             songOrder = songs
@@ -1088,7 +1110,7 @@ private fun PlaylistDetailView(
 
         // Hybrid Sync Offline Banner
         // Only tracks not on the phone yet: Sync All never downloads a song twice
-        val notDownloaded = onlineTracks.filter { downloadedCopyOf(it, allSongs, downloadIndex) == null }
+        val notDownloaded = onlineTracks.filter { downloadedCopyOf(it, songsById, downloadIndex) == null }
         // Without a downloader (a version with no downloads) there's nothing to sync
         if (notDownloaded.isNotEmpty() && downloader != null) {
             Card(
@@ -1296,10 +1318,8 @@ private fun PlaylistDetailView(
                     items(trackOrder, key = { ONLINE_KEY + it.id }) { track ->
                         // Only the file downloaded from this exact video counts as this track;
                         // another recording with the same title/artist is just "similar"
-                        val localMatch = downloadedCopyOf(track, allSongs, downloadIndex)
-                        val hasSimilarLocal = localMatch == null && allSongs.any { local ->
-                            isDownloadedCopyOf(local.title, local.artist, track.title, track.artist)
-                        }
+                        val localMatch = downloadedCopyOf(track, songsById, downloadIndex)
+                        val hasSimilarLocal = localMatch == null && track.id in tracksWithSimilarLocal
 
                         // What "Play next" / "Add to queue" queue: the downloaded file, or the stream when online
                         val queueSong = localMatch ?: track.takeIf { !isOfflineOnlyMode && it.webUrl.isNotBlank() }
@@ -1637,9 +1657,8 @@ private fun startDownloads(
 }
 
 // The file the app downloaded from exactly this online track, if it's still on the phone
-private fun downloadedCopyOf(track: OnlineTrack, allSongs: List<Song>, downloadIndex: DownloadIndex?): Song? =
-    downloadIndex?.downloadedIdFor(track.webUrl.ifBlank { track.id })
-        ?.let { id -> allSongs.find { it.id == id } }
+private fun downloadedCopyOf(track: OnlineTrack, songsById: Map<Long, Song>, downloadIndex: DownloadIndex?): Song? =
+    downloadIndex?.downloadedIdFor(track.webUrl.ifBlank { track.id })?.let { songsById[it] }
 
 /** The "Keep downloaded" switch under a playlist with online songs. */
 @Composable

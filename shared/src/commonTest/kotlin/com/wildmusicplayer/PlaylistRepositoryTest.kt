@@ -103,4 +103,19 @@ class PlaylistRepositoryTest {
         repo.removeSongEverywhere(5)
         assertEquals(mapOf(8L to 1), PlaylistRepository(prefs).playCounts.value)
     }
+
+    @Test
+    fun undoClearRecentlyPlayedKeepsNewerPlaysInFront() {
+        val prefs = FakeKeyValueStore()
+        val repo = PlaylistRepository(prefs)
+        listOf(3L, 2L, 1L).forEach(repo::addRecentlyPlayed)
+        val before = repo.recentlyPlayedIds.value
+
+        repo.clearRecentlyPlayed()
+        repo.addRecentlyPlayed(2) // played again before tapping Undo
+        repo.restoreRecentlyPlayed(before)
+
+        assertEquals(listOf(2L, 1L, 3L), repo.recentlyPlayedIds.value)
+        assertEquals(listOf(2L, 1L, 3L), PlaylistRepository(prefs).recentlyPlayedIds.value)
+    }
 }

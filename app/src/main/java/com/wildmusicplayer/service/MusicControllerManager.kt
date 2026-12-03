@@ -232,6 +232,16 @@ class MusicControllerManager(private val context: Context) : PlayerController {
         if (controller.mediaItemCount <= 1) stopPlayback() else controller.removeMediaItem(index)
     }
 
+    override fun removeFromQueue(song: Song) {
+        val controller = mediaController ?: return
+        val indices = (0 until controller.mediaItemCount).filter { controller.getMediaItemAt(it).mediaId == song.mediaId }
+        when {
+            indices.isEmpty() -> return
+            indices.size == controller.mediaItemCount -> stopPlayback()
+            else -> indices.asReversed().forEach { controller.removeMediaItem(it) }
+        }
+    }
+
     override fun restoreQueueItem(item: QueueItem) {
         val controller = mediaController ?: return
         if (item.song.contentUri.isEmpty()) return

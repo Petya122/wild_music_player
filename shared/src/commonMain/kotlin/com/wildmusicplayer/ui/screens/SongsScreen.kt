@@ -83,7 +83,10 @@ fun SongsScreen(
     onAddToPlaylist: ((Song) -> Unit)? = null,
     // Albums / Artists / Folders: play a song within its group, or the whole group
     onPlayInList: (Song, List<Song>) -> Unit = { song, _ -> onSongClick(song) },
-    onPlayGroup: (List<Song>, shuffle: Boolean) -> Unit = { list, _ -> list.firstOrNull()?.let(onSongClick) }
+    onPlayGroup: (List<Song>, shuffle: Boolean) -> Unit = { list, _ -> list.firstOrNull()?.let(onSongClick) },
+    // Kept in the settings so the chosen order survives a restart
+    sortOrder: SongSortOrder = SongSortOrder.DEFAULT,
+    onSortOrderChange: (SongSortOrder) -> Unit = {}
 ) {
     var viewName by rememberSaveable { mutableStateOf(LibraryView.SONGS.name) }
     val view = LibraryView.entries.firstOrNull { it.name == viewName } ?: LibraryView.SONGS
@@ -122,7 +125,8 @@ fun SongsScreen(
         when (view) {
             LibraryView.SONGS -> AllSongsList(
                 songs, favoriteSongIds, currentPlayingSongId, bottomPadding,
-                onPlayInList, onShuffleAll, onToggleFavorite, onDeleteSong, onAddToPlaylist
+                onPlayInList, onShuffleAll, onToggleFavorite, onDeleteSong, onAddToPlaylist,
+                sortOrder, onSortOrderChange
             )
             LibraryView.ALBUMS -> AlbumGrid(groups, bottomPadding) { openGroupKey = it.key }
             LibraryView.ARTISTS, LibraryView.FOLDERS -> GroupList(groups, bottomPadding) { openGroupKey = it.key }
@@ -141,9 +145,10 @@ private fun AllSongsList(
     onShuffleAll: () -> Unit,
     onToggleFavorite: (Long) -> Unit,
     onDeleteSong: ((Song) -> Unit)?,
-    onAddToPlaylist: ((Song) -> Unit)?
+    onAddToPlaylist: ((Song) -> Unit)?,
+    sortOrder: SongSortOrder,
+    onSortOrderChange: (SongSortOrder) -> Unit
 ) {
-    var sortOrder by rememberSaveable { mutableStateOf(SongSortOrder.DEFAULT) }
     var showSortMenu by remember { mutableStateOf(false) }
 
     val sortedSongs = remember(songs, sortOrder) {
@@ -245,7 +250,7 @@ private fun AllSongsList(
                                             )
                                         },
                                         onClick = {
-                                            sortOrder = order
+                                            onSortOrderChange(order)
                                             showSortMenu = false
                                         }
                                     )
